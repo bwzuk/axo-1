@@ -1,0 +1,11 @@
+{
+  "what": "An axolotl plays dance music it makes up as it goes: dub, techno, psy-trance, drum & bass, electro and ambient. It starts on its own and never plays the same set twice. Join in with a DJ filter, eleven held effects, and a player on every white key.",
+  "author": "bwzuk",
+  "kinds": [
+    "groove"
+  ],
+  "play": "https://bwzuk.github.io/axo-1/",
+  "image": "docs/hub.png",
+  "color": "#58e8c8",
+  "sounds": "own"
+}

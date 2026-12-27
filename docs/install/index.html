@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install AXO-1 on your FM-1</title>
+<meta name="description" content="Install AXO-1, the evolving groovebox firmware, on an M-VAVE FM-1 straight from Chrome or Edge.">
+<link rel="icon" href="../card.png">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:400 500;font-display:swap;src:url(../fonts/BarlowSemiCondensed-Medium.ttf)}@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../fonts/BarlowSemiCondensed-SemiBold.ttf)}@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/BarlowSemiCondensed-Bold.ttf)}
+:root{color-scheme:dark;--ground:#0b4d5a;--deep:#07323b;--hot:#58e8c8;--ink:#f4fbfa;--soft:#cfe0e2;--bad:#ffb199}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:500 18px/1.5 "Barlow Condensed","Arial Narrow",Arial,sans-serif;font-stretch:normal}
+h1,h2,h3{font-weight:700;line-height:1.08;margin:0;text-wrap:balance}h1{font-size:clamp(36px,5vw,54px)}h2{font-size:clamp(28px,3.4vw,38px)}h3{font-size:23px}
+p{margin:0;max-width:62ch}a{color:var(--ink)}ul,ol{margin:0;padding-left:1.25em;max-width:62ch}li+li{margin-top:7px}
+.band{padding:clamp(26px,4vw,56px) max(4vw,16px)}.in{max-width:940px;margin:0 auto}.dark{background:var(--deep)}
+nav{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:22px;font-weight:600}
+.lead{margin-top:10px;font-size:21px;color:var(--soft)}
+.box{margin-top:26px;background:var(--deep);border-radius:18px;padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:200px 1fr;gap:20px 32px;align-items:start}
+.box img{width:100%;aspect-ratio:1;border-radius:12px;image-rendering:pixelated;background:#000;display:block}
+.box>div>*+*{margin-top:14px}
+button,.file{font:700 21px/1.1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;min-height:52px;padding:0 28px;border:0;border-radius:99px;background:var(--hot);color:#0a1214;cursor:pointer}
+button.quiet{background:rgb(255 255 255/.14);color:var(--ink);font-size:18px;min-height:44px;padding:0 20px}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:none!important}
+progress{appearance:none;width:100%;height:16px;border:0;border-radius:99px;overflow:hidden;background:rgb(255 255 255/.16);display:block}
+progress::-webkit-progress-bar{background:rgb(255 255 255/.16)}progress::-webkit-progress-value{background:var(--hot);transition:width .3s}progress::-moz-progress-bar{background:var(--hot)}
+#say{font-size:21px;min-height:1.5em}#bad{color:var(--bad);font-size:20px}#bad:empty,#say:empty{display:none}
+.row{display:flex;flex-wrap:wrap;gap:12px}.soft{color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 48px;margin-top:22px}.two h3+*{margin-top:8px}.two p+p,.two p+ul,.two ul+p,.two ol+p{margin-top:12px}
+.gap>*+*{margin-top:14px}label{display:block;font-weight:600}input[type=file]{font:inherit;margin-top:6px;max-width:100%}
+.nb{white-space:nowrap}kbd{font:inherit;font-weight:700;white-space:nowrap}
+@media(max-width:680px){.two{grid-template-columns:minmax(0,1fr)}.box{grid-template-columns:minmax(0,1fr)}.box img{width:150px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="in">
+  <nav aria-label="Site"><a href="../">Play it in the browser</a><a href="../firmware/axo-2.5.fwsc" download>Download the file</a><a class="src" href="https://github.com/bwzuk/axo-1">Source code</a></nav>
+  <h1>Install <span class="nb">AXO-1</span> on your <span class="nb">FM-1</span></h1>
+  <p class="lead">Straight from this page, over the USB cable. It takes about two minutes. Use Chrome or Edge on a computer.</p>
+</div></header>
+<main>
+<div class="band"><div class="in">
+  <h2>First</h2>
+  <ul style="margin-top:14px">
+    <li>Plug the FM-1 <b>straight into the computer</b> with a USB data cable, not through a hub. Switch it on, and charge it if it is low.</li>
+    <li>Close anything else that uses MIDI: M-Flasher, M-UPGRADE, your DAW, other tabs with an installer.</li>
+    <li><b>Installing can wipe presets you saved on the FM-1.</b> To be able to get them back, make a backup with <a href="https://github.com/jvitkauskas/m-flasher">M-Flasher</a> first.</li>
+  </ul>
+  <section class="box" aria-label="Installer">
+    <img id="face" alt="" src="../card.png">
+    <div>
+      <p id="say" role="status">Loading AXO-1 2.5…</p>
+      <p id="bad" role="alert"></p>
+      <div id="prog" hidden><progress id="bar" max="100" value="0" aria-label="Progress"></progress></div>
+      <div class="row"><button id="connect" disabled>Connect the FM-1</button><button id="go" hidden>Install AXO-1 2.5</button></div>
+      <p id="ask" class="soft">The browser will ask whether this page may use MIDI devices. Allow it: that is how the FM-1 takes updates.</p>
+      <div id="after" hidden class="gap"><p>The axolotl should be waving, with music on its way. Turn PRESETS for another world and ALGORITHM for another tune, and hold HOME for help on any page.</p><p><a href="../">See what every key and knob does</a></p></div>
+      <div id="help" hidden class="gap"><p><a href="#wont">If the FM-1 won't start</a></p><button id="copy" class="quiet" type="button">Copy the log</button><span id="copied" role="status"></span></div>
+    </div>
+  </section>
+  <p class="soft" style="margin-top:22px">It is confirmed on a real FM-1, but it is young, so make a backup first. AXO-1 is free software with no warranty, and isn't made or supported by M-VAVE. You install it at your own risk.</p>
+</div></div>
+<div class="band dark"><div class="in"><h2>If something goes wrong</h2><div class="two">
+  <section><h3>The page can't find it</h3><ul><li>Try another cable. Many only charge.</li><li>Plug it into the computer itself, and switch the FM-1 off and on.</li><li>Close other MIDI programs, then press Connect again.</li><li>With m-bootloader: switch off, hold <kbd>PLAY</kbd> while switching on, and choose MIDI MODE.</li></ul></section>
+  <section><h3>It stopped halfway</h3><p>Leave the FM-1 on, plug the cable straight into the computer, and connect again. A half-written AXO-1 is never started: the FM-1 waits in update mode with a blank screen, and the install carries on from there.</p></section>
+  <section id="wont"><h3>The FM-1 won't start</h3><p>If the screen stays black and this page can't find it, use <a href="https://github.com/jvitkauskas/m-flasher">M-Flasher</a> on a computer. It talks to the chip directly.</p><ol><li>With m-bootloader: switch off, then hold <kbd>REC</kbd> while switching on.</li><li>Restore your backup, or choose FLASH FIRMWARE with AXO-1's file or M-VAVE's.</li></ol></section>
+  <section><h3>A knob or button does the wrong thing</h3><p>Hold <kbd>OCT−</kbd> and <kbd>OCT+</kbd> while switching on, and show AXO-1 where each one is.</p></section>
+</div></div></div>
+<div class="band"><div class="in gap"><h2>Back to M-VAVE's own firmware</h2>
+  <p>This puts M-VAVE's version 15 back over the same cable. Tunes saved in AXO-1 may be lost.</p>
+  <ol><li>Download <a href="https://github.com/m-vave/fm1_open/raw/b178ac43c25f010c60a878056fb5331fe693fd62/sdk/firmware/FM-1_015.fwsc">FM-1_015.fwsc</a> from M-VAVE.</li><li>With m-bootloader only: switch off, hold <kbd>PLAY</kbd> while switching on, and choose MIDI MODE.</li><li><label for="file">Choose the file you downloaded:</label><input type="file" id="file" accept=".fwsc"></li></ol>
+  <p id="stocksay" role="status"></p>
+  <button id="stock" class="quiet" disabled>Put M-VAVE's firmware back</button>
+</div></div>
+<div class="band dark"><div class="in gap"><p class="soft">AXO-1 is under the GNU GPL 3.0. <a class="src" href="https://github.com/bwzuk/axo-1">Get its source code.</a> The installer is <a href="https://github.com/hugelton/Felucca">Felucca</a>'s, Copyright 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, by way of <a href="https://github.com/sbegueria/fm1-dub">DUB-1</a>. M-VAVE and FM-1 belong to their owners.</p></div></div>
+</main>
+<script type="module">
+import { Updater, IS_OTA, baseModel } from "../fm1ota.js";
+import { productOf, logicalImage } from "../fm1pkg.js";
+const META = {"version":"2.5","file":"axo-2.5.fwsc","product":"FM-1_296020500","sha256":"e5d81889561523682a4dea47c684c2b45db3e55122370ea611e466dd26ef254e"}, STOCK = "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a";
+const $ = (i) => document.getElementById(i), say = (s) => { $("say").textContent = s; $("bad").textContent = ""; }, bad = (s) => { $("bad").textContent = s; $("say").textContent = ""; };
+const sha = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((v) => v.toString(16).padStart(2, "0")).join("");
+{ const m = /^([\w-]+)\.github\.io$/.exec(location.hostname), repo = location.pathname.split("/")[1]; if (m && repo) for (const a of document.querySelectorAll(".src")) { a.href = `https://github.com/${m[1]}/${repo}`; a.hidden = false; } }
+
+/* what the FM-1 says it runs, in words */
+function runs(id) {
+  if (IS_OTA(id)) return "in update mode";
+  const v = /^FM-1_296(\d\d)(\d\d)(\d\d)$/.exec(id.text); if (v) return `running AXO-1 ${+v[1]}.${+v[2]}${+v[3] ? "." + +v[3] : ""}`;
+  return /^FM-1_01\d$/.test(id.text) ? `running M-VAVE's firmware ${id.version}` : `running another firmware (${id.text})`;
+}
+const WHY = {
+  notfound: "I can't find an FM-1. Check that the cable carries data and the FM-1 is switched on, then connect again.",
+  busy: "The FM-1 is there, but another program is using it. Close M-Flasher, your DAW and any other MIDI program, then connect again.",
+  model: "That isn't an FM-1 this file is for, so nothing was written. It calls itself ",
+  lost: "The cable lost contact before anything was written. Plug it straight into the computer and connect again.",
+  stopped: "The FM-1 stopped answering before anything was written. Switch it off and on, then connect again.",
+  noloader: "The FM-1 didn't come back in update mode. Unplug it, plug it straight into the computer, and connect again.",
+  stall: "The FM-1 stopped answering halfway and didn't come back. Leave it on, plug it straight into the computer and connect again: the install carries on.",
+  noreturn: "Everything is written, but the FM-1 hasn't come back. Switch it off and on.",
+  mismatch: "Everything is written, but the FM-1 reports something else: ",
+  badreq: "The FM-1 asked for something that isn't in the file. Switch it off and on, then connect again." };
+let midi = null, pkg = null, stock = null, busy = false, up = null, lock = null, pressed = "";
+addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => {
+  if (!navigator.requestMIDIAccess) return bad("This browser can't talk to the FM-1. Open this page in Chrome or Edge on a computer.");
+  try {
+    const r = await fetch("../firmware/" + META.file); if (!r.ok) throw new Error("HTTP " + r.status);
+    const raw = new Uint8Array(await r.arrayBuffer());
+    if (await sha(raw) !== META.sha256 || productOf(raw) !== META.product) return bad("The firmware arrived damaged. Reload the page.");
+    pkg = { image: logicalImage(raw), product: META.product }; say(`AXO-1 ${META.version} is ready to install.`); $("connect").disabled = false;
+  } catch (e) { bad("The firmware didn't load. Reload the page. (" + e.message + ")"); }
+})();
+
+async function access() {
+  if (midi) return true;
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); await new Promise((r) => setTimeout(r, 300)); return true; }
+  catch (_) { bad("The browser didn't allow MIDI. Click the icon left of the address, allow MIDI devices, then connect again."); return false; }
+}
+$("connect").onclick = async () => {
+  $("connect").disabled = true; $("go").hidden = true; $("after").hidden = $("help").hidden = $("prog").hidden = true;
+  try {
+    if (!await access()) return; $("ask").hidden = true; say("Looking for the FM-1…");
+    up = new Updater(midi); const d = await up.find();
+    if (!d) { bad(up.busy ? WHY.busy : WHY.notfound); return; }
+    d.link.close();
+    if (baseModel(d.id) !== "FM-1") { bad(WHY.model + d.id.text + "."); return; }
+    say(`Found your FM-1, ${runs(d.id)}.` + (IS_OTA(d.id) ? " It's ready to be written." : "")); $("go").hidden = false; $("go").focus();
+  } finally { $("connect").disabled = false; $("connect").textContent = "Look again"; $("connect").className = $("go").hidden ? "" : "quiet"; }
+};
+async function run(what, name) {
+  if (busy || !await access()) return;
+  busy = true; for (const i of ["connect", "go", "stock", "file"]) $(i).disabled = true;
+  $("after").hidden = $("help").hidden = true; $("prog").hidden = false; $("bar").value = 0; $("copied").textContent = ""; $("ask").hidden = true;
+  try { lock = await navigator.wakeLock.request("screen"); } catch (_) { lock = null; }
+  up = new Updater(midi); let ok = false, code = "", last = -9, stalled = -9;
+  const step = (k, a) => {
+    if (k === "start") say("Starting. Don't unplug the FM-1.");
+    if (k === "verify") $("bar").value = Math.min(6, a / 12);
+    if (k === "loader") say("The FM-1 is switching to update mode. Its screen goes blank, as it should.");
+    if (k === "write") { $("bar").value = 6 + a * .92; stalled = -9; if (a - last >= 10 || a < last) { last = a; say(`Writing, ${a}%. Don't unplug or switch off.`); } }
+    if (k === "stall" && a - stalled >= 5) { stalled = a; say(`The FM-1 has gone quiet. Waiting for it (${a} s)…`); }
+    if (k === "resume") say("It's back. Carrying on.");
+    if (k === "reboot") { $("bar").value = 98; say("Written. The FM-1 is restarting."); }
+  };
+  try {
+    const d = await up.find(); if (!d) throw Object.assign(new Error("not found"), { code: up.busy ? "busy" : "notfound" });
+    d.link.close(); if (IS_OTA(d.id)) await up.resume(what.image, what.product, step); else await up.install(what.image, what.product, step);
+    ok = true;
+  } catch (e) {
+    code = e.code || "error"; up.ev(`error (${code}): ${e.message}`);
+    if (what === stock && code === "mismatch") ok = true;                        /* (M-VAVE's names itself its own way) */
+    else bad(code === "error" ? "Something unexpected happened: " + e.message : WHY[code] + (code === "model" || code === "mismatch" ? e.detail + "." : "") + (what === stock && code === "stopped" ? " With m-bootloader, start it in MIDI MODE first (step 2 below)." : ""));
+  }
+  if (ok) { $("bar").value = 100; say(`Done. Your FM-1 now runs ${name}.`); $("after").hidden = what === stock; $("go").hidden = true; } else $("help").hidden = false;
+  if (lock) lock.release().catch(() => {}); busy = false; for (const i of ["connect", "go", "file"]) $(i).disabled = false; $("stock").disabled = !stock;
+  $("connect").textContent = "Look again"; $("connect").className = ok || !$("go").hidden ? "quiet" : "";
+}
+$("go").onclick = () => run(pkg, "AXO-1 " + META.version);
+$("file").onchange = async (e) => {
+  stock = null; $("stock").disabled = true; const f = e.target.files[0]; if (!f) return; const raw = new Uint8Array(await f.arrayBuffer());
+  if (await sha(raw) !== STOCK) { $("stocksay").textContent = "That isn't M-VAVE's version 15 file. Use the link above."; return; }
+  stock = { image: logicalImage(raw), product: productOf(raw) }; $("stock").disabled = busy; $("stocksay").textContent = "That's the right file.";
+};
+$("stock").onclick = () => { document.querySelector(".box").scrollIntoView({ block: "center" }); run(stock, "M-VAVE's own firmware"); };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(up.logText()); $("copied").textContent = "Copied. Paste it into your report."; } catch (_) { $("copied").textContent = "The browser didn't allow copying."; } };
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXO-1 2.4 New Tunes</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#2c1c66;--deep:#1a1042;--hot:#8df0c4;--ink:#f8f6ff;--soft:#d6cff2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 Barlow,"Segoe UI",Arial,sans-serif}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,46px)}h2{font-size:28px}p{margin:8px 0 0;max-width:66ch;color:var(--soft)}
+main,header{max-width:920px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px) 0}main{padding-bottom:120px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border:0;border-radius:12px;background:var(--ground);padding:8px 18px;font-weight:600}
+button:hover{outline:2px solid var(--hot)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.on{background:var(--hot);color:#12241c}
+section{display:grid;grid-template-columns:150px 1fr 1fr;gap:12px;align-items:center;background:var(--deep);border-radius:16px;margin-top:12px;padding:16px 18px}
+#bar{position:fixed;inset:auto 0 0 0;background:var(--deep);border-top:2px solid var(--hot);padding:14px max(4vw,16px);display:flex;gap:16px;align-items:center;justify-content:center}
+#bar button{background:var(--hot);color:#12241c}
+@media(max-width:560px){section{grid-template-columns:1fr 1fr}section h2{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><h1>Picked tunes and brand-new ones</h1><p>Each press plays another tune, starting in its drop. A picked tune is one of the 200 you already have in that world. A new one is written on the spot by the program your FM-1 runs, and nobody has checked it first. Each plays until you stop it, and carries on through its own arrangement.</p></header>
+<main id="m"></main>
+<div id="bar"><span id="now" role="status">Nothing is playing</span><button id="stop" hidden>Stop</button></div>
+<script>
+{
+const DATA = /*DATA*/"";
+const N = ["Dub", "Techno", "Psy-trance", "Drum & bass", "Electro", "Drift"], $ = (i) => document.getElementById(i);
+let mod, ac, x, w = -1, id = 0, at = 0, timer = 0, on = null; const used = N.map(() => 0), luck = (crypto.getRandomValues(new Uint32Array(1))[0] | 1) >>> 0;
+const load = async () => { mod ??= await WebAssembly.compile(Uint8Array.from(atob(DATA), (c) => c.charCodeAt(0))); };
+const waiting = N.map(() => []);
+async function engine() { const e = (await WebAssembly.instantiate(mod)).exports; e.h_init(); e.h_dice(luck); return e; }
+let writer;
+async function another(k) {               // the next brand-new one of world k, as the FM-1 comes by it
+  if (!writer) { writer = await engine(); writer.h_mode(0); writer.h_play(1); }
+  if (writer.h_peek(5) !== k) { writer.h_world(k, 0); for (let i = 0; i < 900 && writer.h_peek(5) !== k; i++) writer.h_render(); }
+  for (let i = 0; i < 6000 && !writer.h_ready(k, 0); i++) writer.h_write();
+  const n = writer.h_ready(k, 0); writer.h_took(k, n); return n;
+}
+function more() {                         // keeps about a second and a half ahead
+  while (x && at - ac.currentTime < 1.5) {
+    const B = ac.createBuffer(2, 256 * 32, 44100), L = B.getChannelData(0), R = B.getChannelData(1);
+    for (let b = 0; b < 32; b++) { x.h_render(); const o = new Int32Array(x.memory.buffer, x.h_buf(), 512); for (let i = 0; i < 256; i++) { L[b * 256 + i] = o[2 * i] / 8388608; R[b * 256 + i] = o[2 * i + 1] / 8388608; } }
+    const s = ac.createBufferSource(); s.buffer = B; s.connect(gain); s.start(Math.max(at, ac.currentTime)); at = Math.max(at, ac.currentTime) + B.duration;
+  }
+}
+let gain;
+function stop() { clearInterval(timer); x = null; if (gain) { gain.gain.setTargetAtTime(0, ac.currentTime, .03); const g = gain; setTimeout(() => g.disconnect(), 300); gain = null; } on?.classList.remove("on"); on = null; $("now").textContent = "Nothing is playing"; $("stop").hidden = true; }
+async function play(k, fresh, b) {
+  const me = ++id; ac ??= new AudioContext({ sampleRate: 44100 }); ac.resume(); stop(); on = b; b.classList.add("on"); $("now").textContent = "Writing…";
+  try {
+    await load(); const e = await engine(), n = fresh ? await another(k) : e.h_deal(k, luck % 200, ++used[k]); if (me !== id) return;
+    e.h_world(k, n); e.h_play(1); for (let i = 0; i < 4; i++) e.h_render(); e.h_goto(k === 5 ? 1 : 3); for (let i = 0; i < 700 && e.h_peek(0) !== (k === 5 ? 1 : 3); i++) e.h_render();
+    gain = ac.createGain(); gain.gain.value = .8; gain.connect(ac.destination); x = e; at = ac.currentTime + .08; more(); timer = setInterval(more, 200);
+    $("now").textContent = `${N[k]}: ${fresh ? "a brand-new tune" : "picked tune no. " + n}`; $("stop").hidden = false;
+  } catch (e) { stop(); $("now").textContent = "That did not work in this browser: " + e.message; }
+}
+N.forEach((n, k) => { const s = document.createElement("section"); s.innerHTML = `<h2>${n.replace("&", "&amp;")}</h2><button>A picked tune</button><button>A new tune</button>`; const [p, q] = s.querySelectorAll("button"); p.setAttribute("aria-label", n + ": a picked tune"); q.setAttribute("aria-label", n + ": a new tune"); p.onclick = () => play(k, 0, p); q.onclick = () => play(k, 1, q); $("m").append(s); });
+$("stop").onclick = () => { id++; stop(); };
+}
+</script>
+</body>
+</html>

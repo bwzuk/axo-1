@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXO-1 for the FM-1</title>
+<meta name="claude:search" content="A playable FM-1 synth in the browser running AXO-1, an automatic dance music firmware. Switch it on and an axolotl plays dub, techno, psy-trance, drum and bass, electro or ambient that keeps evolving; turn the knobs, hold keys for effects, save tunes. A drawn hardware groovebox on a background that changes colour with each musical world. Also a generative music box, soundbox or emulator.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#0b4d5a;--deep:#07323b;--hot:#58e8c8;--ink:#f4fbfa;--soft:#cfe0e2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.55 Barlow,"Segoe UI",Arial,sans-serif;overflow-x:clip;transition:background-color .7s}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,52px)}h2{font-size:clamp(30px,3.6vw,42px)}h3{font-size:24px}
+p{margin:0;max-width:66ch}
+.band{padding:clamp(18px,3vw,56px) max(4vw,16px)}.in{max-width:1180px;margin:0 auto}
+.dark{background:var(--deep);transition:background-color .7s}
+header .in{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline}
+header{padding-bottom:0!important}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* the FM-1: a drawing in 1000ths of its width; --x --y --w --h are wide, --X --Y --W --H the phone's */
+.dev{container-type:inline-size;position:relative;margin-top:clamp(12px,2vw,26px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.body{position:relative;aspect-ratio:1000/612;border-radius:4.2cqw;background:linear-gradient(#474b51,#33363b);box-shadow:inset 0 .25cqw 0 #6c7178,inset 0 -.5cqw 0 #1d1f22,0 1.6cqw 0 -.6cqw rgb(0 0 0/.28)}
+.at{position:absolute;left:calc(var(--x)*.1%);top:calc(var(--y)/6.12*1%);width:calc(var(--w)*.1%);height:calc(var(--h)/6.12*1%)}
+.tray{background:#232529;border-radius:1.8cqw;box-shadow:inset 0 .3cqw .2cqw #16181a}
+.glass{background:#0a0b0c;border-radius:1.6cqw;padding:1.3cqw;box-shadow:inset 0 0 0 .2cqw #000,0 .15cqw 0 #5b6067}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:#000}
+.cap{position:absolute;left:-40%;right:-40%;bottom:calc(100% + .5cqw);text-align:center;font:600 1.5cqw/1 "Barlow Condensed","Arial Narrow",sans-serif;color:#eceef0;pointer-events:none}
+.knob{border-radius:50%;background:#17181a;box-shadow:0 0 0 .55cqw #26282c,0 .7cqw .3cqw .3cqw rgb(0 0 0/.4);cursor:ns-resize;touch-action:none;padding:0;border:0}
+.knob i{position:absolute;inset:7%;border-radius:50%;background:linear-gradient(#4b4f55,#26282b);transform:rotate(calc(var(--a,0)*1deg))}
+.knob i::after{content:"";position:absolute;left:46%;top:4%;width:8%;height:32%;border-radius:9px;background:#fff}
+.btn{padding:0;border:0;border-radius:.9cqw;background:linear-gradient(#3b3e43,#2b2d31);box-shadow:inset 0 .15cqw 0 #5b5f66,0 .35cqw 0 #121315;font:600 1.5cqw/1 "Barlow Condensed","Arial Narrow",sans-serif;color:#eceef0;touch-action:none}
+.btn.on{background:#f59a6c;color:#29120a;box-shadow:0 0 1.6cqw #f2814b,0 .35cqw 0 #6b2d14}
+.btn.red.on{background:#ff5a4d;box-shadow:0 0 1.6cqw #ff3b2d,0 .35cqw 0 #6b1414}
+.btn.dn,.key.dn{transform:translateY(.25cqw)}
+.btn.latch{outline:.3cqw solid #fff}
+.key{padding:0;border:0;border-radius:2.4cqw;background:linear-gradient(#f0f0ef,#c9cacc);box-shadow:inset 0 -.5cqw 0 #a5a7aa,0 .3cqw 0 #101113;touch-action:none}
+.key.b{background:linear-gradient(#bfc1c4,#9a9da1)}
+.key.on{background:linear-gradient(#ffd3b0,#ff9a5e);box-shadow:0 0 1.4cqw #ff8a48,0 .3cqw 0 #101113}
+.key.b.on{background:linear-gradient(#a6fff0,#35c9b6);box-shadow:0 0 1.4cqw #35c9b6,0 .3cqw 0 #101113}
+.go{position:absolute;inset:auto 0 7%;margin:auto;width:68%;height:21%;border:0;border-radius:99px;background:var(--hot);color:#0a1214;font:700 2.4cqw/1 "Barlow Condensed","Arial Narrow",sans-serif;box-shadow:0 0 0 .5cqw rgb(0 0 0/.55)}
+.go[hidden]{display:none}
+#tip{min-height:3.1em;margin-top:18px;max-width:none}#tip b{font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.bar button{min-height:44px;padding:0 18px;border-radius:99px;border:0;background:rgb(0 0 0/.32);font-weight:600}
+.bar button:hover{background:rgb(0 0 0/.5)}
+.worlds{display:grid;align-items:start;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:22px}
+.worlds button{padding:0;border:0;background:none;text-align:left}
+.worlds img{display:block;width:100%;aspect-ratio:1;border-radius:10px;image-rendering:pixelated;box-shadow:0 0 0 0 var(--hot);transition:box-shadow .2s}
+.worlds [aria-pressed=true] img{box-shadow:0 0 0 5px var(--hot)}
+.worlds b{display:block;font:700 22px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin-top:12px}
+.worlds span{font-size:15px;line-height:1.35;display:block;color:var(--soft)}
+.first{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 36px;margin-top:22px}
+.first p{margin-top:6px;color:var(--soft)}
+.pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 36px;margin-top:24px}
+.pages section{border-top:3px solid var(--hot);padding-top:12px}
+.pages h3{display:flex;justify-content:space-between;gap:12px}.pages h3 span{font-size:18px;font-weight:600;color:var(--soft)}
+.ks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.ks span{background:rgb(0 0 0/.3);border-radius:6px;padding:7px 3px;text-align:center;font:600 15px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.pages p{font-size:16px;line-height:1.45;color:var(--soft)}
+.fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:12px 28px;margin:22px 0 0;padding:0;list-style:none}
+.fx li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;font-size:16px;line-height:1.4;color:var(--soft)}
+.fx i{font:700 18px/34px "Barlow Condensed",sans-serif;text-align:center;border-radius:12px;background:#b4b7bb;color:#15171a}
+.fx b{color:var(--ink);display:block}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:18px 0 0;font-size:16px}dt{font-weight:600}dd{margin:0;color:var(--soft)}
+.two p{margin-top:14px;color:var(--soft)}a{color:var(--ink)}
+@media(max-width:900px){.pages,.first{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.worlds{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+ .pages,.first{grid-template-columns:minmax(0,1fr)}
+ .dev{margin-inline:-8px}.body{aspect-ratio:1000/1560;border-radius:7cqw}
+ .at{left:calc(var(--X)*.1%);top:calc(var(--Y)/15.6*1%);width:calc(var(--W)*.1%);height:calc(var(--H)/15.6*1%)}
+ .cap,.btn{font-size:3.5cqw}.btn{border-radius:2cqw}.cap{bottom:calc(100% + 1.3cqw)}.go{font-size:6cqw}.tray.t{display:none}.key{border-radius:2.8cqw}.knob{box-shadow:0 0 0 1.1cqw #26282c}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<!--HEAD-->
+</head>
+<body>
+<header class="band"><div class="in"><h1>AXO-1</h1><p>An axolotl plays dance music it makes up as it goes. This is the FM-1 firmware itself, running in your browser.</p><!--NAV--></div></header>
+<main>
+<div class="band" style="padding-top:0"><div class="in">
+  <div class="dev" id="dev" role="group" aria-label="The FM-1"><div class="body" id="body">
+    <div class="at glass" style="--x:300;--y:36;--w:240;--h:240;--X:205;--Y:30;--W:590;--H:590"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button class="go" id="go">Switch on</button></div>
+    <div class="at tray t" style="--x:568;--y:150;--w:400;--h:140"></div>
+    <div class="at tray" style="--x:32;--y:316;--w:936;--h:270;--X:20;--Y:1130;--W:960;--H:400"></div>
+  </div></div>
+  <p id="tip" aria-live="off"></p>
+  <div class="bar"><button id="surprise">Random world</button><button id="midi" hidden>Connect MIDI</button><button id="forget">Factory reset</button></div>
+</div></div>
+<div class="band dark"><div class="in"><h2>Six worlds, and it never runs out</h2><div class="worlds" id="worlds"></div></div></div>
+<div class="band"><div class="in"><h2>Leave it alone, or get involved</h2>
+  <div class="first">
+    <div><h3>Do nothing</h3><p>It builds, drops, breaks down and mutates. Meanwhile it writes the next tune, and mixes into it when this one ends.</p></div>
+    <div><h3>Turn SELECT</h3><p>A DJ filter over everything: left takes the top off, right takes the bass out.</p></div>
+    <div><h3>Hold a black key</h3><p>Eleven effects that last as long as you hold them, starting with an echo throw and a freeze.</p></div>
+    <div><h3>Tap a white key</h3><p>The first nine bring each player in or out. The next five jump to a section of the tune.</p></div>
+    <div><h3>Press OCT+</h3><p>One player changes its part. OCT− puts it back, and keeps going back if you keep pressing.</p></div>
+    <div><h3>Get lost safely</h3><p>Hold HOME for help on whichever page you are on. Press it twice to hand everything back to the band.</p></div>
+  </div></div></div>
+<div class="band dark"><div class="in"><h2>Ten pages when you want to dig</h2><p style="margin-top:12px;color:var(--soft)">Each has its own button and four knobs. Press the button again for the next set. A knob at 0 or AUTO means “as the tune wants it”.</p><div class="pages" id="pages"></div></div></div>
+<div class="band"><div class="in"><h2>The black keys, left to right</h2><ol class="fx" id="fx"></ol></div></div>
+<div class="band dark"><div class="in two">
+  <section><h2>From your keyboard</h2><dl>
+    <dt>Space</dt><dd>PLAY / STOP</dd><dt>← →</dt><dd>the tune, or the player's part on its page</dd><dt>↑ ↓</dt><dd>the world</dd><dt>- =</dt><dd>the DJ filter</dd><dt>[ ]</dt><dd>undo, mutate</dd>
+    <dt>1 to 9</dt><dd>HOME, DRUMS, BASS, CHORDS, LEAD, ARP, SPACE, MIX, SETUP</dd><dt>0</dt><dd>TUNES</dd><dt>Z to /, Q to Y</dt><dd>the white keys</dd><dt>S D F H J L ; ' I O P</dt><dd>the black keys: effects</dd></dl>
+    <p>Drag a knob up or down, scroll over it, or use the arrow keys when it is selected. Shift-click a button to keep it held.</p></section>
+  <section><h2>On the real thing</h2><p>The screen, the lights and every note here come from the same code as the firmware file, at the FM-1's own 44.1 kHz. Tunes you save on the TUNES page stay in this browser.</p>
+    <p>AXO-1 is free software under the GNU GPL 3.0. Its hardware layer comes from <a href="https://github.com/sbegueria/fm1-dub">DUB-1</a>, and through it from AMB-1, X0X and <a href="https://github.com/hugelton/Felucca">Felucca</a>. The composer, the synths, the effects, the axolotl and its worlds are new.</p></section>
+</div></div>
+<!--INSTALL-->
+</main>
+<script id="core">/*CORE*/</script>
+<script>
+{
+const DATA = /*DATA*/{ wasm: "", pics: [] };
+const $ = (i) => document.getElementById(i), B = ["FX","SEL","ENV","LFO","EDIT","GLO","HOME","SAVE","ARP","SEQ","PLAY","REC","OCT-","OCT+"];
+const WHITE = [0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26], BLACK = [1,3,5,8,10,13,15,17,20,22,25], AFTER = [0,1,2,4,5,7,8,9,11,12,14];
+const WORLDS = [["Dub","Deep chords, tape echo, room to breathe","#0b4d5a","#07323b","#58e8c8"],["Techno","Four on the floor and a mean little acid line","#74121b","#470a10","#ff9a8c"],["Psy-trance","Rolling bass, squelch, three eyes","#7a1069","#4a0740","#ff9df0"],
+  ["Drum & bass","Chopped breaks over a Reese","#9c3a10","#5e2108","#ffc36b"],["Electro","808s, robots, a city at night","#34209a","#1f1163","#6ff3ff"],["Drift","No hurry. Pads, bells and small creatures","#26356f","#161f47","#c9bcff"]];
+const FX = [["Echo throw","the chords and snare fly off into the echo"],["Freeze","the moment held as a cloud"],["Stutter","the last beat, chopped"],["Spinback","the record grabbed and wound back"],["Gate","everything chopped into sixteenths, in time"],["Kick out","the low end gone until you let go"],["Snare roll","faster and faster"],["Riser","noise climbing to a drop"],["Crash","one big cymbal"],["Siren","the dub siren, in key"],["Critter","something alive answers"]];
+const PAGES = [["Drums","SEQ",["Kit","Busy","Swing","Punch"],["Tune","Decay","Hats","Duck"],"White keys are the sixteen steps: in, accented, out. Black keys 1 to 4 pick the drum. ALGORITHM writes that drum a new part."],
+  ["Bass","LFO",["Sound","Cutoff","Motion","Drive"],["Busy","Octave","Length","Glide"],"White keys play it, always in key. Press REC, play a line, press REC again and the band keeps it."],
+  ["Chords","ENV",["Sound","Cutoff","Length","Motion"],["Busy","Flavour","Width","Change"],"Each white key plays a whole chord. REC teaches it your progression."],
+  ["Lead","EDIT",["Sound","Cutoff","Reso","Decay"],["Busy","Octave","Human","Echo"],"Melodies, riffs and acid lines. Play over it, or teach it yours with REC. The third set is how its sound moves.",["Motion","Morph","Speed","Shape"]],
+  ["Arp","ARP",["Pattern","Speed","Octaves","Gate"],["Sound","Cutoff","Motion","Morph"],"It takes the chord apart, a note at a time. White keys hand it another chord. ALGORITHM writes a new one.",["Reso","Decay","Echo","Level"]],
+  ["Space","FX",["Echo","Time","Repeats","Reverb"],["Size","Dirt","Air","Critters"],"The tape echo and the room. Critters are the small noises that wander through."],
+  ["Mix","SEL",["Kick","Snare","Hats","Perc"],["Bass","Chords","Lead","Atmos"],"White keys 1 to 9 bring a player in or out. Hold one to lock it, so it stops evolving.",["Arp","Echo","Reverb","Glue"]],
+  ["Setup","GLO",["Tempo","Key","Scale","Tuning"],["Glue","MIDI out","Lights","Clock in"],"Tempo, key and scale follow the tune until you choose your own."],
+  ["Form","GLO",["Length","Journey","Tension","Hold"],0,"The third press of GLO: the tune as a landscape. Journey picks what follows it: stay, new tunes, new worlds, or wild."],
+  ["Tunes","SAVE",["Wake up with"],0,"Sixteen places. Hold a white key to save there, tap it to play it back. Knob 1 picks what you hear at power-on."]];
+const TIP = { MASTER:"The volume.", SELECT:"The DJ filter. Left takes the top off, right takes the bass out.", PRESETS:"The world: dub, techno, psy-trance, drum & bass, electro, drift.", ALGORITHM:"A brand-new tune. Turn it back for the one you just had. On a player's page, a new part for that player.",
+  FX:"The Space page: echo and reverb.", SEL:"The Mix page: levels and locks.", ENV:"The Chords page.", LFO:"The Bass page.", EDIT:"The Lead page.", GLO:"The Setup page: tempo, key, scale, MIDI. A third press: how the tune unfolds.", HOME:"Back to the axolotl. Hold it for help, press it twice for all auto.", SAVE:"The Tunes page: sixteen of your own.",
+  ARP:"The Arp page: the chord, a note at a time.", SEQ:"The Drums page.", PLAY:"Start and stop.", REC:"On the Bass, Chords or Lead page: teach it a line.", "OCT-":"Undo the last mutation.", "OCT+":"Mutate: one player changes its part." };
+const HOMEKEY = ["The kick","The snare","The hats","The percussion","The bass","The chords","The lead","The atmosphere","The arp"].map((s) => [s, "in or out."]).concat(["a groove","a build","a drop","a peak","a break"].map((s) => ["Jump", `to ${s}, on the next bar.`]), [["Hold", "this section until you press it again."], ["Random world", ": another one, and a tune you haven't heard."]]);
+
+/* ---- the panel */
+const dev = $("dev"), body = $("body"), tip = $("tip"), lcd = $("lcd").getContext("2d"), pic = lcd.createImageData(240, 240), px32 = new Uint32Array(pic.data.buffer);
+const LUT = new Uint32Array(65536); for (let i = 0; i < 65536; i++) { const v = (i & 255) << 8 | i >> 8, r = v >> 11, g = v >> 5 & 63, b = v & 31; LUT[i] = 0xff000000 | (b << 3 | b >> 2) << 16 | (g << 2 | g >> 4) << 8 | (r << 3 | r >> 2); }
+let core = null, ctx = null, on = false, page = 0, world = -1, btns = 0, keys = 0, latch = 0, master = 3000, seen = {};
+const held = new Map(), kheld = new Map(), els = { btn: [], key: [], knob: {} };
+const send = (m) => core && core(m);
+const say = (b, s) => { tip.replaceChildren(Object.assign(document.createElement("b"), { textContent: b }), (/^[:.]/.test(s) ? "" : " ") + s); };
+function put(cls, a, p, name) {
+  const e = document.createElement("button"); e.className = "at " + cls; e.setAttribute("aria-label", name);
+  ["x","y","w","h"].forEach((k, i) => { e.style.setProperty("--" + k, a[i]); e.style.setProperty("--" + k.toUpperCase(), p[i]); });
+  e.addEventListener("contextmenu", (ev) => ev.preventDefault()); e.addEventListener("touchstart", (ev) => ev.preventDefault(), { passive: false }); body.append(e); return e;
+}
+const about = (e, f) => { for (const t of ["pointerenter", "pointerdown", "focus"]) e.addEventListener(t, f); };
+function sync() {
+  let b = latch, k = 0; for (const v of held.values()) b |= 1 << v; for (const v of kheld.values()) k |= 1 << v;
+  if (b !== btns) { send({ t: "btn", v: btns = b }); els.btn.forEach((e, i) => { e.classList.toggle("dn", b >> i & 1); e.classList.toggle("latch", latch >> i & 1); }); }
+  if (k !== keys) { send({ t: "keys", v: keys = k }); els.key.forEach((e, i) => e.classList.toggle("dn", k >> i & 1)); }
+}
+function press(e, map, v, latches) {
+  e.addEventListener("pointerdown", (ev) => { ev.preventDefault(); e.focus({ preventScroll: true }); if (!on) power(); if (latches && ev.shiftKey) latch ^= 1 << v; else { latch &= ~(latches ? 1 << v : 0); try { e.setPointerCapture(ev.pointerId); } catch {} map.set(ev.pointerId, v); } sync(); });
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) e.addEventListener(t, (ev) => { if (map.delete(ev.pointerId)) sync(); });
+  e.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); if (!on) power(); map.set("f", v); sync(); } });
+  e.addEventListener("keyup", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); map.delete("f"); sync(); } });
+  e.addEventListener("blur", () => { if (map.delete("f")) sync(); });
+}
+function knob(name, role, x, y, r, X, Y, R) {
+  const e = put("knob", [x - r, y - r, 2 * r, 2 * r], [X - R, Y - R, 2 * R, 2 * R], name), dial = document.createElement("i"), cap = Object.assign(document.createElement("span"), { className: "cap", textContent: name });
+  e.append(dial, cap); let a = 0, y0 = 0, acc = 0, wh = 0, drag = false;
+  const show = () => e.style.setProperty("--a", role < 0 ? master / 4096 * 290 - 145 : a), step = role < 0 ? 3 : role > 2 ? 5 : 16;
+  const turn = (n) => { if (!on) power(); if (role < 0) send({ t: "master", v: master = Math.max(0, Math.min(4096, master + n * 80)) }); else { a += n * 15; send(role > 2 ? { t: "enc", r: role, n } : { t: "steps", r: role, d: Math.sign(n), n: Math.min(8, Math.abs(n)) }); } show(); };
+  about(e, () => { const kn = /^KNOB (\d)$/.exec(name); if (!kn) return say(name, TIP[name]); const p = PAGES[page - 1], i = kn[1] - 1; say(name, page === 0 ? ["Energy: how hard the band goes.", "Evolve: how often it changes its mind.", "Space: echo and reverb over everything.", "Colour: darker or brighter."][i] : p && p[2][i] ? `${p[0]}: ${p[2][i]}${p[3] ? ", " + p[3][i] + " on the second set" : ""}${p[5] ? ", " + p[5][i] + " on the third" : ""}.` : "does nothing on this page."); });
+  e.addEventListener("pointerdown", (ev) => { ev.preventDefault(); e.focus({ preventScroll: true }); if (!on) power(); drag = true; y0 = ev.clientY - ev.clientX; acc = 0; try { e.setPointerCapture(ev.pointerId); } catch {} });
+  e.addEventListener("pointermove", (ev) => { if (!drag) return; const q = ev.clientY - ev.clientX; acc += y0 - q; y0 = q; const n = Math.trunc(acc / step); if (n) { acc -= n * step; turn(n); } });
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) e.addEventListener(t, () => { drag = false; });
+  e.addEventListener("wheel", (ev) => { ev.preventDefault(); wh -= Math.abs(ev.deltaY) >= 60 ? Math.sign(ev.deltaY) * 60 : ev.deltaY; const n = Math.trunc(wh / 50); if (n) { wh = 0; turn(n); } }, { passive: false });
+  e.addEventListener("keydown", (ev) => { const n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[ev.key]; if (n) { ev.preventDefault(); ev.stopPropagation(); turn(n); } });
+  els.knob[name] = turn; show();
+}
+knob("MASTER", -1, 100, 92, 27, 100, 130, 62); knob("SELECT", 0, 212, 92, 27, 100, 370, 62); knob("PRESETS", 2, 100, 196, 27, 900, 130, 62); knob("ALGORITHM", 1, 212, 196, 27, 900, 370, 62);
+for (let i = 0; i < 4; i++) knob("KNOB " + (i + 1), 3 + i, 616 + i * 102, 92, 25, 145 + i * 237, 735, 56);
+const P6 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+for (const b of [12, 13, ...P6]) {
+  const c = b % 6, r = b < 6 ? 0 : 1, o = b - 12, e = b > 11 ? put("btn", [66 + o * 98, 250, 84, 42], [20 + o * 810, 500, 150, 100], B[b]) : put("btn", [581 + c * 63, 162 + r * 62, 56, 50], [24 + c * 160, 850 + r * 130, 150, 108], B[b]);
+  e.textContent = B[b].replace("-", "−"); if (b === 11) e.classList.add("red"); els.btn[b] = e; press(e, held, b, true); about(e, () => say(B[b].replace("-", "−"), TIP[B[b]]));
+}
+WHITE.forEach((k, i) => { const e = put("key", [44 + i * 57.2 + 5, 426, 46, 148], [30 + i * 58.8 + 3, 1322, 53, 192], "White key " + (i + 1)); els.key[k] = e; press(e, kheld, k); about(e, () => { const n = `White key ${i + 1}`;
+  if (page === 0) say(n, `${HOMEKEY[i][0]}${HOMEKEY[i][1][0] === ":" ? "" : " "}${HOMEKEY[i][1]}`); else if (page === 1) say(n, `step ${i + 1} of the drum you picked: in, accented, out.`); else if (page < 6) say(n, page === 5 ? "gives the arp a chord." : page === 3 ? "plays a chord." : "plays a note, in key.");
+  else if (page === 7) say(n, i < 9 ? `${HOMEKEY[i][0].toLowerCase()} in or out. Hold it to lock that part.` : `${HOMEKEY[i][0]}${HOMEKEY[i][1][0] === ":" ? "" : " "}${HOMEKEY[i][1]}`); else if (page === 10) say(n, `tap to play tune ${i + 1}, hold to save here.`); else say(n, `${HOMEKEY[i][0]}${HOMEKEY[i][1][0] === ":" ? "" : " "}${HOMEKEY[i][1]}`); }); });
+BLACK.forEach((k, i) => { const e = put("key b", [44 + (AFTER[i] + 1) * 57.2 - 23, 330, 46, 84], [30 + (AFTER[i] + 1) * 58.8 - 26, 1150, 53, 150], "Black key " + (i + 1)); els.key[k] = e; press(e, kheld, k); about(e, () => say(`Black key ${i + 1}`, page === 1 && i < 4 ? `picks the ${["kick", "snare", "hats", "percussion"][i]}.` : `${FX[i][0]}: ${FX[i][1]}.`)); });
+
+/* ---- what comes back from the firmware */
+const KEY = "axo1-store-v1", b64 = (u) => btoa(String.fromCharCode(...u)), un64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
+function tint(w) { if (w === world || !WORLDS[w]) return; world = w; const s = document.documentElement.style; s.setProperty("--ground", WORLDS[w][2]); s.setProperty("--deep", WORLDS[w][3]); s.setProperty("--hot", WORLDS[w][4]); [...$("worlds").children].forEach((e, i) => e.setAttribute("aria-pressed", i === w)); }
+function got(m) {
+  if (m.t !== "pic") return;
+  const p = new Uint16Array(m.px.buffer, m.px.byteOffset, 57600); for (let i = 0; i < 57600; i++) px32[i] = LUT[p[i]]; lcd.putImageData(pic, 0, 0);
+  page = m.page; tint(m.world);
+  if (!on) return;
+  if (m.btn !== seen.btn) { seen.btn = m.btn; els.btn.forEach((e, i) => e.classList.toggle("on", !!(m.btn >> i & 1))); }
+  if (m.keys !== seen.keys) { seen.keys = m.keys; els.key.forEach((e, i) => e.classList.toggle("on", !!(m.keys >> i & 1))); }
+  if (m.red !== seen.red) els.btn[10].classList.toggle("red", !!(seen.red = m.red));
+  if (m.store) { for (const [o, u] of Object.entries(m.store)) kept[o] = b64(u); try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch {} }
+}
+
+/* ---- power */
+const bytes = DATA.wasm ? Promise.resolve(un64(DATA.wasm).buffer) : fetch("axo.wasm").then((r) => r.arrayBuffer());
+const src = $("core").textContent;
+const dice = crypto.getRandomValues(new Uint32Array(1))[0] || 1, stored = () => Object.fromEntries(Object.entries(kept).map(([o, s]) => [o, un64(s)]));   // (the picture before it is switched on is of the tune it will play)
+let demo = null, starting = false;
+async function attract() {                         /* before it is switched on: the picture, no sound */
+  const c = new AxoCore((m) => { if (!on) got(m); }), still = matchMedia("(prefers-reduced-motion:reduce)").matches; demo = c;
+  await c.load({ wasm: await bytes, master: 0, store: stored(), dice }); if (demo !== c) return;
+  for (let i = 0; i < 1900; i++) c.block(); c.picture(); if (still) return;
+  let t0 = performance.now(), due = 0; const tick = (t) => { if (demo !== c) return; due = Math.min(due + (t - t0) / 1000 * 44100 / 256, 20); t0 = t; while (due >= 1) { c.block(); due--; } c.picture(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+}
+async function power() {
+  if (on || starting) return; starting = true; $("go").textContent = "Waking up";
+  const AC = window.AudioContext || window.webkitAudioContext; let node;
+  try {
+    ctx = new AC({ sampleRate: 44100, latencyHint: "playback" }); ctx.resume();
+    const wasm = (await bytes).slice(0), store = stored();
+    const load = { t: "load", wasm, store, master, splash: 1, dice };
+    let ok = false;
+    if (ctx.audioWorklet) for (const u of [() => URL.createObjectURL(new Blob([src], { type: "text/javascript" })), () => "data:text/javascript;base64," + btoa(unescape(encodeURIComponent(src))), () => "core.js"]) { try { await ctx.audioWorklet.addModule(u()); node = new AudioWorkletNode(ctx, "axo", { numberOfInputs: 0, outputChannelCount: [2] }); ok = true; break; } catch {} }
+    const ready = new Promise((res, rej) => {
+      const hear = (m) => (m.t === "ready" ? res() : got(m));
+      if (ok) { node.port.onmessage = (e) => hear(e.data); core = (m) => node.port.postMessage(m); }
+      else { const c = new AxoCore(hear); node = ctx.createScriptProcessor(2048, 0, 2); node.onaudioprocess = (e) => c.pull(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); core = (m) => c.on(m); }
+      setTimeout(() => rej(new Error("no answer from the sound engine")), 8000);
+    });
+    core(load); await ready; demo = null; on = true; node.connect(ctx.destination); $("go").hidden = true; window.axoCtx = ctx; window.axoMode = ok ? "worklet" : "page";
+    btns = keys = 0; sync();
+  } catch (e) { $("go").textContent = "Try again"; say("It would not start:", e.message); core = null; }
+  starting = false;
+}
+$("go").onclick = power;
+document.addEventListener("visibilitychange", () => { if (on && !document.hidden) ctx.resume(); });
+
+/* ---- the rest of the page */
+$("worlds").innerHTML = WORLDS.map((w, i) => `<button id="w${i}" aria-pressed="false">${DATA.pics[i] ? `<img src="${DATA.pics[i]}" alt="">` : ""}<b>${w[0].replace("&", "&amp;")}</b><span>${w[1]}</span></button>`).join("");
+WORLDS.forEach((_, i) => { $("w" + i).onclick = async () => { if (!on) await power(); const from = world; const n = (i - from + 6) % 6; if (n) send({ t: "steps", r: 2, d: 1, n }); }; });
+$("pages").innerHTML = PAGES.map(([n, b, a, c, p, d]) => `<section><h3>${n}<span>${b}</span></h3><div class="ks">${[...a, ...(c || []), ...(d || [])].map((s) => `<span>${s}</span>`).join("")}</div><p>${p}</p></section>`).join("");
+$("fx").innerHTML = FX.map(([n, s], i) => `<li><i>${i + 1}</i><span><b>${n}</b>${s}</span></li>`).join("");
+const tapBtn = (b) => { held.set("t" + b, b); sync(); setTimeout(() => { held.delete("t" + b); sync(); }, 70); };
+$("surprise").onclick = async () => { if (!on) await power(); if (page) tapBtn(6); setTimeout(() => { kheld.set("s", 26); sync(); setTimeout(() => { kheld.delete("s"); sync(); }, 80); }, page ? 160 : 0); };
+let sure = 0; $("forget").onclick = (e) => { if (!sure) { sure = 1; e.target.textContent = "Forget every saved tune?"; setTimeout(() => { sure = 0; e.target.textContent = "Factory reset"; }, 3500); return; } try { localStorage.removeItem(KEY); } catch {} location.reload(); };
+if (navigator.requestMIDIAccess && window === window.top) { $("midi").hidden = false; $("midi").onclick = async (e) => { try { const a = await navigator.requestMIDIAccess(), h = (v) => send({ t: "midi", d: [...v.data] }), all = () => a.inputs.forEach((i) => { i.onmidimessage = h; }); all(); a.onstatechange = all; e.target.textContent = a.inputs.size ? `MIDI: ${a.inputs.size} connected` : "MIDI on, nothing plugged in"; } catch { e.target.textContent = "MIDI refused by the browser"; } }; }
+say("Point at any control", "to see what it does.");
+
+/* ---- the computer's keyboard */
+const DIG = [6, 9, 3, 2, 4, 8, 0, 1, 5, 7], codes = {};
+"zxcvbnm".split("").forEach((c, i) => { codes["Key" + c.toUpperCase()] = WHITE[i]; }); codes.Comma = WHITE[7]; codes.Period = WHITE[8]; codes.Slash = WHITE[9]; "QWERTY".split("").forEach((c, i) => { codes["Key" + c] = WHITE[10 + i]; });
+Object.assign(codes, { KeyS: BLACK[0], KeyD: BLACK[1], KeyF: BLACK[2], KeyH: BLACK[3], KeyJ: BLACK[4], KeyL: BLACK[5], Semicolon: BLACK[6], Quote: BLACK[7], KeyI: BLACK[8], KeyO: BLACK[9], KeyP: BLACK[10] });
+const FN = { ArrowRight: () => els.knob.ALGORITHM(1), ArrowLeft: () => els.knob.ALGORITHM(-1), ArrowUp: () => els.knob.PRESETS(1), ArrowDown: () => els.knob.PRESETS(-1), Minus: () => els.knob.SELECT(-1), Equal: () => els.knob.SELECT(1) };
+addEventListener("keydown", (e) => {
+  if (!on || e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = e.code, d = /^Digit(\d)$/.exec(c), b = c === "Space" ? 10 : c === "BracketLeft" ? 12 : c === "BracketRight" ? 13 : d ? DIG[(+d[1] + 9) % 10] : -1;
+  if (FN[c]) { e.preventDefault(); FN[c](); } else if (b >= 0) { e.preventDefault(); if (!e.repeat) { held.set(c, b); sync(); } } else if (c in codes) { e.preventDefault(); if (!e.repeat) { kheld.set(c, codes[c]); sync(); } }
+});
+addEventListener("keyup", (e) => { if (held.delete(e.code) | kheld.delete(e.code)) sync(); });
+addEventListener("blur", () => { held.clear(); kheld.clear(); sync(); });
+attract().catch((e) => say("The preview could not load:", e.message));
+}
+</script>
+</body>
+</html>

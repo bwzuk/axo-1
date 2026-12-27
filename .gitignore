@@ -1,0 +1,7 @@
+build/
+archive/
+__pycache__/
+*.fwsc
+!docs/firmware/*.fwsc
+AXO-*.html
+preview.html

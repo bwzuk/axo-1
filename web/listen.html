@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXO-1 D&amp;B lead test</title>
+<meta name="claude:search" content="A blind listening test for the AXO-1 firmware's drum and bass melodies. Ten short clips, most with the newly written leads and some with the earlier ones, played one at a time with a waveform to scrub. Rate the lead and the whole track, tick what stands out, then see which was which and copy the ratings.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#5a1f12;--deep:#38110a;--hot:#ffb27a;--ink:#fff8f3;--soft:#f0d3c5}
+body[data-w="3"]{--ground:#2c1c66;--deep:#1a1042;--hot:#8df0c4;--ink:#f8f6ff;--soft:#d6cff2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 Barlow,"Segoe UI",Arial,sans-serif;overflow-x:clip;transition:background-color .5s}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,46px)}h2{font-size:clamp(28px,3.4vw,38px)}p{margin:8px 0 0;max-width:66ch;color:var(--soft)}
+main,header{max-width:920px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px) 0}main{padding-bottom:56px}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:46px;border:0;border-radius:12px;background:var(--deep);padding:8px 18px;font-weight:600}
+button:hover{outline:2px solid var(--hot)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--hot);color:#1a0d08}
+#dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}#dots button{min-height:44px;width:44px;padding:0;border-radius:50%}
+#dots button[aria-current=true]{box-shadow:0 0 0 3px #fff}#dots .done{background:var(--hot);color:#1a0d08}
+.deck{background:var(--deep);border-radius:18px;margin-top:20px;padding:clamp(16px,2.6vw,28px)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.top span{color:var(--soft)}
+canvas{display:block;width:100%;height:150px;margin:16px 0;cursor:pointer;touch-action:manipulation}
+#play{background:var(--hot);color:#1a0d08;min-width:150px;min-height:54px;border-radius:99px;font-size:19px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row button{background:var(--deep)}.chips button{background:var(--deep);border-radius:99px;font-weight:400;min-height:44px}
+.row button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--hot)}
+textarea{width:100%;background:var(--deep);border:0;border-radius:12px;padding:12px 14px;margin-top:12px;min-height:58px;font-size:16px;resize:vertical}textarea::placeholder{color:var(--soft)}
+.nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}h3{font-size:18px;margin:24px 0 0}
+#end table{width:100%;border-collapse:collapse;margin-top:14px}#end td,#end th{text-align:left;padding:8px 6px;border-top:1px solid rgb(255 255 255/.18);font-size:16px}
+@media(max-width:480px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body data-w="3">
+<header><h1>Do the leads belong now?</h1><p>Ten drum &amp; bass clips, all at the same loudness. Most have the new melodies, some the leads you heard last time. Each starts inside the drop, and the melody comes in after about 11 seconds. You find out which was which at the end.</p><div id="dots" role="group" aria-label="Clips"></div></header>
+<main>
+<section class="deck"><div class="top"><h2 id="name">Clip 1</h2><span id="time"></span></div><canvas id="wave" role="img" aria-label="The clip's waveform. Click to jump."></canvas><button id="play">Play</button></section>
+<h3>The lead</h3><div class="row" id="lead"></div>
+<h3>The whole track</h3><div class="row" id="rate"></div>
+<h3>What stands out? Tick any</h3><div class="chips" id="tags"></div>
+<textarea id="note" aria-label="A note on this clip" placeholder="Anything else, such as &quot;nice tune, wrong sound&quot;"></textarea>
+<div class="nav"><button id="back">Back</button><button id="next">Next clip</button><button id="finish">See the results</button></div>
+<section id="end" hidden><h2 style="margin-top:36px">Old against new</h2><p id="sum"></p><div class="chips"><button id="copy">Copy my ratings</button></div><p id="said" role="status"></p><textarea id="out" readonly aria-label="Your ratings as text" rows="8"></textarea><table><thead><tr><th>Clip</th><th>It was</th><th>The lead</th><th>The track</th></tr></thead><tbody id="tab"></tbody></table></section>
+</main>
+<script>
+{
+const DATA = /*DATA*/{ old: "", now: "" };
+const WN = { 1: "Techno", 3: "Drum & bass" }, SECS = { 1: 46, 3: 50 }, RATE = ["Love it", "Good", "Not sure", "No"], TAGS = ["Memorable tune", "Lovely lead sound", "Fits the chords", "Sits in the groove", "Harsh sound", "Dull sound", "Doesn't fit the chords", "Off the groove", "Poor tune", "Too simple", "Too busy", "Too repetitive", "Too loud", "Too quiet", "Better with no lead"];
+// [world, new?, tune]
+const CLIPS = [[3, 1, 3], [3, 1, 6], [3, 0, 15], [3, 1, 8], [3, 1, 0], [3, 1, 30], [3, 0, 21], [3, 1, 12], [3, 1, 5], [3, 1, 1]];
+const $ = (i) => document.getElementById(i), bin = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+let A = CLIPS.map(() => ({ r: -1, l: -1, t: [], n: "" })), at = 0, ac, src, t0 = 0, off = 0, playing = false, mods; const cache = [];
+try { const s = JSON.parse(localStorage.getItem("axo-listen-2") || "null"); if (Array.isArray(s) && s.length === A.length) A = s; } catch {}
+const save = () => { try { localStorage.setItem("axo-listen-2", JSON.stringify(A)); } catch {} };
+async function clip(i) {
+  if (cache[i]) return cache[i];
+  mods ??= await Promise.all([WebAssembly.compile(bin(DATA.old)), WebAssembly.compile(bin(DATA.now))]);
+  const [w, now, s] = CLIPS[i], x = (await WebAssembly.instantiate(mods[now])).exports, n = Math.floor(SECS[w] * 44100 / 256), L = new Float32Array(n * 256), R = new Float32Array(n * 256);
+  x.h_init(); x.h_world(w, s); x.h_play(1); for (let k = 0; k < 4; k++) x.h_render(); x.h_goto(3); for (let k = 0; k < 2000 && x.h_peek(0) !== 3; k++) x.h_render(); for (let k = 0; k < 4000 && x.h_peek(9) < 8; k++) x.h_render();      // eight bars into the drop
+  let wait = !now; if (wait) x.h_force(6);                    // the old leads come in when the new ones do: no clue
+  let e = 0;
+  for (let b = 0; b < n; b++) { if (wait && x.h_peek(9) >= 16) { wait = false; x.h_force(6); } x.h_render(); const v = new Int32Array(x.memory.buffer, x.h_buf(), 512); for (let k = 0; k < 256; k++) { const l = v[2 * k] / 8388608, r = v[2 * k + 1] / 8388608; L[b * 256 + k] = l; R[b * 256 + k] = r; e += l * l + r * r; } if (b % 700 === 699) await new Promise((f) => setTimeout(f)); }
+  const g = .2 / Math.sqrt(e / (2 * n * 256)), N = n * 256; for (let k = 0; k < N; k++) { const f = g * Math.min(1, k / 400, (N - k) / 70000); L[k] *= f; R[k] *= f; }
+  return cache[i] = { L, R, N };
+}
+const now = () => playing ? Math.min(ac.currentTime - t0, SECS[CLIPS[at][0]]) : off;
+function stop() { if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } playing = false; $("play").textContent = "Play"; }
+async function play(from) {
+  const i = at; ac ??= new AudioContext(); ac.resume(); stop(); $("play").textContent = "Loading"; const c = await clip(i); if (i !== at) return;
+  const b = ac.createBuffer(2, c.N, 44100); b.copyToChannel(c.L, 0); b.copyToChannel(c.R, 1); stop();
+  src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.onended = () => { stop(); off = 0; draw(); }; off = from; t0 = ac.currentTime - from; src.start(0, from); playing = true; $("play").textContent = "Pause"; tick();
+}
+function draw() {
+  const cv = $("wave"), W = cv.clientWidth, H = cv.clientHeight, d = devicePixelRatio || 1; if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d; } const g = cv.getContext("2d"), c = cache[at], st = getComputedStyle(document.body), sec = SECS[CLIPS[at][0]], p = now() / sec; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  for (let x = 0; x < W; x += 4) { let m = .06; if (c) { m = 0; const a = Math.floor(x / W * c.N), z = Math.floor((x + 4) / W * c.N); for (let k = a; k < z; k += 24) m = Math.max(m, Math.abs(c.L[k])); } const h = Math.max(3, Math.min(1, m) * H); g.fillStyle = st.getPropertyValue(x / W <= p ? "--hot" : "--soft"); g.globalAlpha = x / W <= p ? 1 : .45; g.fillRect(x, (H - h) / 2, 3, h); }
+  g.globalAlpha = 1; const f = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); $("time").textContent = f(now()) + " / " + f(sec);
+}
+function tick() { draw(); if (playing) requestAnimationFrame(tick); }
+function show() {
+  const a = A[at], w = CLIPS[at][0]; document.body.dataset.w = w; $("name").textContent = "Clip " + (at + 1); $("note").value = a.n;
+  $("dots").replaceChildren(...CLIPS.map((_, i) => { const b = document.createElement("button"); b.textContent = i + 1; b.ariaLabel = `Clip ${i + 1}${A[i].l >= 0 ? ", rated" : ""}`; b.className = A[i].l >= 0 ? "done" : ""; if (i === at) b.setAttribute("aria-current", "true"); b.onclick = () => go(i); return b; }));
+  const set = (el, list, on, hit) => el.replaceChildren(...list.map((t, i) => { const b = document.createElement("button"); b.textContent = t; b.setAttribute("aria-pressed", on(i)); b.onclick = () => { hit(i); save(); show(); }; return b; }));
+  set($("lead"), RATE, (i) => a.l === i, (i) => a.l = a.l === i ? -1 : i);
+  set($("rate"), RATE, (i) => a.r === i, (i) => a.r = a.r === i ? -1 : i); set($("tags"), TAGS, (i) => a.t.includes(i), (i) => a.t = a.t.includes(i) ? a.t.filter((v) => v !== i) : [...a.t, i]);
+  $("next").disabled = at === CLIPS.length - 1; $("back").disabled = !at; draw();
+}
+async function go(i) { const was = playing; stop(); at = i; off = 0; show(); if (was) play(0); else { await clip(i); if (at === i) draw(); } }
+$("play").onclick = () => { if (playing) { off = now(); stop(); draw(); } else play(off); };
+$("wave").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); play((e.clientX - r.left) / r.width * SECS[CLIPS[at][0]]); };
+$("next").onclick = () => go(at + 1); $("back").onclick = () => go(at - 1); $("note").oninput = (e) => { A[at].n = e.target.value; save(); };
+$("finish").onclick = () => {
+  const pts = [3, 2, 1, 0], say = (v) => v < 0 ? "not rated" : RATE[v], mean = (q, n) => { const v = A.filter((a, i) => a[q] >= 0 && CLIPS[i][1] === n).map((a) => pts[a[q]]); return v.length ? (v.reduce((x, y) => x + y) / v.length).toFixed(1) : "not rated"; };
+  const lines = CLIPS.map(([, n, s], i) => `${i + 1}. ${n ? "NEW" : "OLD"} tune ${s}: lead ${say(A[i].l)}, track ${say(A[i].r)}${A[i].t.length ? " [" + A[i].t.map((t) => TAGS[t]).join(", ") + "]" : ""}${A[i].n ? " " + A[i].n : ""}`);
+  $("sum").textContent = `Out of 3. The lead: old ${mean("l", 0)}, new ${mean("l", 1)}. The whole track: old ${mean("r", 0)}, new ${mean("r", 1)}.`;
+  $("out").value = "AXO-1 listening test 2, drum & bass leads\n" + lines.join("\n");
+  $("tab").replaceChildren(...CLIPS.map(([, n, s], i) => { const r = document.createElement("tr"); for (const t of [`${i + 1}`, `${n ? "New" : "Old"}, tune ${s}`, say(A[i].l), say(A[i].r)]) { const d = document.createElement("td"); d.textContent = t; r.append(d); } return r; }));
+  $("end").hidden = false; $("end").scrollIntoView();
+};
+$("copy").onclick = async () => { const o = $("out"); try { await navigator.clipboard.writeText(o.value); $("said").textContent = "Copied. Paste it into the chat with Claude."; } catch { o.focus(); o.select(); $("said").textContent = "Couldn't copy by itself. The text below is selected: copy it from there."; } };
+new ResizeObserver(draw).observe($("wave")); show(); clip(0).then(draw);
+}
+</script>
+</body>
+</html>
