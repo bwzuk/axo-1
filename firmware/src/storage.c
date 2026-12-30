@@ -190,6 +190,8 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)   /* (src in RAM
 #define FS_SECS (FS_SIZE / ST_SECTOR)
 #define FS_MAX (FS_SIZE - ST_PAYLOAD_OFF)      /* 16,128 B a payload */
 #define FS_PREP 2u                             /* frames kept erased ahead (two saves while playing, then stop) */
+#define FS_TUNE 1u                             /* (AXO-1) the kind of a saved tune, and how many there are */
+#define FS_TUNES 16u
 #define FS_BUSY (-11)                          /* fs_begin: no erased frame, and may not erase (playing) */
 #define FS_FULL (-12)                          /* every frame some object's newest version */
 static struct {
@@ -298,9 +300,11 @@ static int fs_read(int f, uint32_t off, void *dst, uint32_t n)   /* inside the f
     return st_read(fs_base((uint32_t)f) + ST_PAYLOAD_OFF + off, dst, n) ? -1 : 0;
 }
 
-/* where a save goes: a frame holding no object's newest version. Rank: 0 headerless and known erased, 1 headerless,
- * 2 a superseded version (the oldest first), 3 an object's second newest (the oldest first); skip_ready: not rank 0
- * (fs_prepare's next). -1: none */
+/* where a save goes: a frame holding no tune's newest version. Rank: 0 headerless and known erased, 1 headerless,
+ * 2 a superseded version (the oldest first), 3 an object's second newest (the oldest first), 4 (AXO-1) the newest of
+ * something that is no tune of AXO-1's (the oldest first): DUB-1 keeps its sets in these frames, and AXO-1 can
+ * neither play nor delete them, so without this they took their room for good. 16 tunes in 17 frames: there is always
+ * one. skip_ready (fs_prepare's next: only erasing ahead): not rank 0, nor 4. -1: none */
 static int fs_pick(int skip_ready)
 {
     uint32_t f, s;
@@ -319,9 +323,9 @@ static int fs_pick(int skip_ready)
             r = ready ? 0 : 1;
         } else {
             const int newest = fs_version(fs.f[f].kind, fs.f[f].index, 0xFFFFFFFFu);
-            if (newest == (int)f)
-                continue;                        /* (an object's current: never) */
-            r = fs_version(fs.f[f].kind, fs.f[f].index, fs.f[newest].seq) == (int)f ? 3 : 2;
+            if (newest == (int)f && (skip_ready || (fs.f[f].kind == FS_TUNE && fs.f[f].index < FS_TUNES)))
+                continue;                        /* (a tune's current: never) */
+            r = newest == (int)f ? 4 : fs_version(fs.f[f].kind, fs.f[f].index, fs.f[newest].seq) == (int)f ? 3 : 2;
         }
         if (r < br || (r == br && r >= 2 && fs.f[f].seq < bseq)) {
             best = (int)f, br = r, bseq = fs.f[f].seq;

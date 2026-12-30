@@ -9,7 +9,7 @@ electro and ambient, composed and arranged live by the firmware. No samples of a
 - **[Install it on your FM-1](https://bwzuk.github.io/axo-1/install/)** from Chrome or Edge, over the USB cable.
 - **Download it:** the `.fwsc` file is with each [release](https://github.com/bwzuk/axo-1/releases).
 
-> **It is young firmware, so make a backup first.** 2.5 is confirmed on a real FM-1, but only on one so far.
+> **It is young firmware, so make a backup first.** 2.6 is confirmed on a real FM-1, but only on one so far.
 
 ## The first minute
 
@@ -101,7 +101,7 @@ through the chip's own download mode and reads back everything it wrote.
    bootloader: switch on as usual and press DOWNLOAD MODE in M-Flasher. If M-Flasher doesn't find it, stop here:
    this is also the way back, so it has to work first.
 3. Check the summary (model FM-1, firmware check OK) and save a full backup.
-4. Choose **FLASH FIRMWARE** and `axo-2.5.fwsc`. Not RESTORE BACKUP, not FLASH BOOTLOADER.
+4. Choose **FLASH FIRMWARE** and `axo-2.6.fwsc`. Not RESTORE BACKUP, not FLASH BOOTLOADER.
 5. Review, then write. Don't unplug or switch off until it says **DONE - VERIFIED**.
 6. Unplug, switch off, switch on. The axolotl should wave and the music start by itself.
 
@@ -111,6 +111,11 @@ AXO-1's install, so REC works whatever state AXO-1 is in. Without a backup, the 
 **Your stock presets:** AXO-1 does not use them. On the stock flash image checked, the areas AXO-1 saves in
 (0x97000-0xDAFFF, 0xDC000, 0xFC000) were empty, but the area update installers use as scratch space (from 0xE0000)
 held user presets. Restoring the backup brings them back; without a backup, count them as lost.
+
+**Songs saved in another firmware:** AXO-1 can't open them. It keeps its own 16 tunes in the same part of the memory
+(0x97000-0xDAFFF), so saving in AXO-1 can overwrite them. Make a backup first if you want them back. Sets stored by
+DUB-1 are left alone until AXO-1 needs their room. DUB-1 in turn uses AXO-1's place 1 for its own work: keep a tune you
+don't want to lose in another place if you switch between the two.
 
 **If something is off**
 - *Crackles:* AXO-1 thins its sound in three steps as the chip fills up. If it still crackles, turn Reverb and Air down.
@@ -130,19 +135,20 @@ follows clock, start and stop (Setup: Clock in), and sends its own notes if you 
 Python 3 with numpy, scipy and Pillow, the JieLi pi32v2 toolchain (`JIELI_TOOLCHAIN`), the AC79 SDK's three boot files
 (`AC79_SDK`), and zig for the browser version (`ZIG`).
 
-    python tools/build.py --release 2.5    # build/axo-2.5.fwsc, with its checks
-    AXO_VERSION=2.5 sh tools/build_web.sh   # the browser version
-    node tools/build_site.mjs 2.5           # the website, in docs/
+    python tools/build.py --release 2.6    # build/axo-2.6.fwsc, with its checks
+    AXO_VERSION=2.6 sh tools/build_web.sh   # the browser version
+    node tools/build_site.mjs 2.6           # the website, in docs/
     node tools/build_page.mjs preview.html    # the player alone, in one file
     sh tests/run.sh                          # the whole app under random hands
     sh tests/run.sh nest                     # writing tunes while the sound interrupts anywhere
+    sh tests/run.sh store                    # saved tunes where another firmware has saved, cutting the power
     node tests/gate.mjs                      # does the gate effect chop fast, and on the beat?
     node tests/new.mjs 3                     # are its new tunes as good as the picked ones? (world)
     node tests/fresh.mjs                     # is it something else at every switch-on?
     node tests/song.mjs 3 0 50               # does what is played keep the genre's rules? (world, from, to)
-    python tests/check_package.py build/axo-2.5.fwsc build/axo.bin
+    python tests/check_package.py build/axo-2.6.fwsc build/axo.bin
     node tests/ota_fake.mjs                  # the installer against a pretend FM-1
-    node tests/ota_real.mjs build/axo-2.5.fwsc older.fwsc   # and against the FM-1's own update code, cutting the power
+    node tests/ota_real.mjs build/axo-2.6.fwsc older.fwsc   # and against the FM-1's own update code, cutting the power
     node tests/serve_fake.mjs                # the website on this computer, with a pretend FM-1
 
 `firmware/src/dsp` is the music (`song.c` writes tunes and `arp.c` their arpeggios, by the rules in [GENRES.md](GENRES.md); `compose.c` has the worlds and

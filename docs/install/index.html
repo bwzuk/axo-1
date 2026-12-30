@@ -36,7 +36,7 @@ progress::-webkit-progress-bar{background:rgb(255 255 255/.16)}progress::-webkit
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="in">
-  <nav aria-label="Site"><a href="../">Play it in the browser</a><a href="../firmware/axo-2.5.fwsc" download>Download the file</a><a class="src" href="https://github.com/bwzuk/axo-1">Source code</a></nav>
+  <nav aria-label="Site"><a href="../">Play it in the browser</a><a href="../firmware/axo-2.6.fwsc" download>Download the file</a><a class="src" href="https://github.com/bwzuk/axo-1">Source code</a></nav>
   <h1>Install <span class="nb">AXO-1</span> on your <span class="nb">FM-1</span></h1>
   <p class="lead">Straight from this page, over the USB cable. It takes about two minutes. Use Chrome or Edge on a computer.</p>
 </div></header>
@@ -51,10 +51,10 @@ progress::-webkit-progress-bar{background:rgb(255 255 255/.16)}progress::-webkit
   <section class="box" aria-label="Installer">
     <img id="face" alt="" src="../card.png">
     <div>
-      <p id="say" role="status">Loading AXO-1 2.5…</p>
+      <p id="say" role="status">Loading AXO-1 2.6…</p>
       <p id="bad" role="alert"></p>
       <div id="prog" hidden><progress id="bar" max="100" value="0" aria-label="Progress"></progress></div>
-      <div class="row"><button id="connect" disabled>Connect the FM-1</button><button id="go" hidden>Install AXO-1 2.5</button></div>
+      <div class="row"><button id="connect" disabled>Connect the FM-1</button><button id="go" hidden>Install AXO-1 2.6</button></div>
       <p id="ask" class="soft">The browser will ask whether this page may use MIDI devices. Allow it: that is how the FM-1 takes updates.</p>
       <div id="after" hidden class="gap"><p>The axolotl should be waving, with music on its way. Turn PRESETS for another world and ALGORITHM for another tune, and hold HOME for help on any page.</p><p><a href="../">See what every key and knob does</a></p></div>
       <div id="help" hidden class="gap"><p><a href="#wont">If the FM-1 won't start</a></p><button id="copy" class="quiet" type="button">Copy the log</button><span id="copied" role="status"></span></div>
@@ -79,7 +79,7 @@ progress::-webkit-progress-bar{background:rgb(255 255 255/.16)}progress::-webkit
 <script type="module">
 import { Updater, IS_OTA, baseModel } from "../fm1ota.js";
 import { productOf, logicalImage } from "../fm1pkg.js";
-const META = {"version":"2.5","file":"axo-2.5.fwsc","product":"FM-1_296020500","sha256":"e5d81889561523682a4dea47c684c2b45db3e55122370ea611e466dd26ef254e"}, STOCK = "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a";
+const META = {"version":"2.6","file":"axo-2.6.fwsc","product":"FM-1_296020600","sha256":"94a27576d5f5bdf8dd95027f059dbd557919300f2cebbd066e7df84b7e8f4067"}, STOCK = "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a";
 const $ = (i) => document.getElementById(i), say = (s) => { $("say").textContent = s; $("bad").textContent = ""; }, bad = (s) => { $("bad").textContent = s; $("say").textContent = ""; };
 const sha = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((v) => v.toString(16).padStart(2, "0")).join("");
 { const m = /^([\w-]+)\.github\.io$/.exec(location.hostname), repo = location.pathname.split("/")[1]; if (m && repo) for (const a of document.querySelectorAll(".src")) { a.href = `https://github.com/${m[1]}/${repo}`; a.hidden = false; } }

@@ -90,7 +90,7 @@ int plat_store_save(uint32_t obj, const void *src, uint32_t len) { return flash_
 int plat_tune_load(int slot, void *dst, uint32_t max)
 {
     uint32_t len;
-    const int f = flash_ok ? fs_find(1u, (uint32_t)slot, 0, &len) : -1;
+    const int f = flash_ok ? fs_find(FS_TUNE, (uint32_t)slot, 0, &len) : -1;
     if (f < 0)
         return -1;
     if (len > max)
@@ -99,7 +99,7 @@ int plat_tune_load(int slot, void *dst, uint32_t max)
 }
 int plat_tune_save(int slot, const void *src, uint32_t len)
 {
-    int rc = flash_ok ? fs_begin(1u, (uint32_t)slot, len, 1) : -9;
+    int rc = flash_ok ? fs_begin(FS_TUNE, (uint32_t)slot, len, 1) : -9;
     if (!rc)
         rc = fs_put(src, len);
     return rc ? rc : fs_commit();
