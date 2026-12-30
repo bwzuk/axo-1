@@ -302,7 +302,7 @@ static int fs_read(int f, uint32_t off, void *dst, uint32_t n)   /* inside the f
 
 /* where a save goes: a frame holding no tune's newest version. Rank: 0 headerless and known erased, 1 headerless,
  * 2 a superseded version (the oldest first), 3 an object's second newest (the oldest first), 4 (AXO-1) the newest of
- * something that is no tune of AXO-1's (the oldest first): DUB-1 keeps its sets in these frames, and AXO-1 can
+ * something that is no tune of AXO-1's (the oldest first): another firmware can leave its sets here, and AXO-1 can
  * neither play nor delete them, so without this they took their room for good. 16 tunes in 17 frames: there is always
  * one. skip_ready (fs_prepare's next: only erasing ahead): not rank 0, nor 4. -1: none */
 static int fs_pick(int skip_ready)

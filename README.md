@@ -113,9 +113,8 @@ AXO-1's install, so REC works whatever state AXO-1 is in. Without a backup, the 
 held user presets. Restoring the backup brings them back; without a backup, count them as lost.
 
 **Songs saved in another firmware:** AXO-1 can't open them. It keeps its own 16 tunes in the same part of the memory
-(0x97000-0xDAFFF), so saving in AXO-1 can overwrite them. Make a backup first if you want them back. Sets stored by
-DUB-1 are left alone until AXO-1 needs their room. DUB-1 in turn uses AXO-1's place 1 for its own work: keep a tune you
-don't want to lose in another place if you switch between the two.
+(0x97000-0xDAFFF), so saving in AXO-1 can overwrite them. Make a backup first if you want them back. What another
+firmware stored is left alone where AXO-1 can, until it needs the room. Another firmware may save over AXO-1's tunes too.
 
 **If something is off**
 - *Crackles:* AXO-1 thins its sound in three steps as the chip fills up. If it still crackles, turn Reverb and Air down.

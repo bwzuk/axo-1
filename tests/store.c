@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * tests/store.c: saved tunes on a flash another firmware has used (firmware/src/storage.c, the real code, on a pretend
- * flash). DUB-1 keeps its sets in the same frames in the same format, so AXO-1 finds them there:
+ * flash). Another firmware can keep its sets in the same frames in the same format; AXO-1 then finds them:
  *  1. all 16 tunes can be saved, whatever was there; 2. the other firmware's are only taken when nothing else is left,
  *  one for each frame needed; 3. AXO-1's own tunes always read back, also with the power cut at every single flash
  *  operation of a save, in every state of the flash. sh tests/run.sh store */
